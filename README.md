@@ -4,7 +4,7 @@ Demonstração didática do conceito de landing zone de plataforma a partir do c
 
 Os exemplos utilizam os provedores Azure e AWS. Cada pasta é independente e os comandos devem ser executados no navegador, usando o cloud shell do provedor de nuvem selecionado.
 
-Abaixo segue a descrição da estrutura das pastas e ferramentas usadas.
+Abaixo segue a descrição da estrutura das pastas e ferramentas usadas:
 
 | Pasta | Nuvem | Ferramentas | Onde rodar |
 | --- | --- | --- | --- |
