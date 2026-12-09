@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Pedido {{ pedido.id }} · Arquitetando Utilidades{% endblock %}
+{% block conteudo %}
+<h1>Pedido nº {{ pedido.id }}</h1>
+<p class="subtitulo">Situação: {{ pedido.status }} · {{ pedido.criado_em.strftime('%d/%m/%Y %H:%M') }}</p>
+<table class="tabela">
+  <tr><th>Produto</th><th>Quantidade</th><th>Preço</th></tr>
+  {% for item in pedido.itens %}
+  <tr><td>{{ item.produto.nome }}</td><td>{{ item.quantidade }}</td><td>{{ item.preco_unitario | moeda }}</td></tr>
+  {% endfor %}
+</table>
+<p>Frete: {{ pedido.frete | moeda }}</p>
+<p class="total">Total: {{ pedido.total | moeda }}</p>
+<a href="/conta">Ver meus pedidos</a>
+{% endblock %}

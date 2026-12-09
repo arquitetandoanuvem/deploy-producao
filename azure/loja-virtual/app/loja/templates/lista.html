@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} · Arquitetando Utilidades{% endblock %}
+{% block conteudo %}
+<h1>{{ titulo }}</h1>
+<p class="subtitulo">{{ subtitulo }}</p>
+{% if base %}
+<p class="ordem">Ordenar:
+  <a href="{{ base }}?ordem=nome" {% if ordem == 'nome' %}class="ativo"{% endif %}>nome</a>
+  <a href="{{ base }}?ordem=menor-preco" {% if ordem == 'menor-preco' %}class="ativo"{% endif %}>menor preço</a>
+  <a href="{{ base }}?ordem=maior-preco" {% if ordem == 'maior-preco' %}class="ativo"{% endif %}>maior preço</a>
+</p>
+{% endif %}
+<div class="grade">
+  {% for p in produtos %}{% include "_cartao.html" %}{% else %}<p>Nenhum produto encontrado.</p>{% endfor %}
+</div>
+{% endblock %}

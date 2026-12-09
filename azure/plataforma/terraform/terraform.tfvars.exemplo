@@ -1,0 +1,9 @@
+prefixo            = "arquitetandoanuvem"
+regiao             = "brazilsouth"
+regiao_abreviada   = "brs"
+regioes_permitidas = ["brazilsouth"]
+centro_custo       = "ti-plataforma"
+ambiente           = "demo"
+tags_obrigatorias  = ["LandingZone", "CentroCusto", "Ambiente"]
+faixa_hub          = "10.0.0.0/16"
+faixa_spoke        = "10.1.0.0/16"

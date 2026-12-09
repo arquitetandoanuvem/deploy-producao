@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: loja
+  namespace: loja
+  annotations:
+    azure.workload.identity/client-id: __ID_APLICACAO__
+automountServiceAccountToken: false

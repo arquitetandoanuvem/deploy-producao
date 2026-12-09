@@ -1,0 +1,10 @@
+prefixo            = "arquitetandoanuvem"
+regiao             = "sa-east-1"
+regiao_abreviada   = "sae1"
+regioes_permitidas = ["sa-east-1"]
+zona               = "sa-east-1a"
+centro_custo       = "ti-plataforma"
+ambiente           = "demo"
+tags_obrigatorias  = ["LandingZone", "CentroCusto", "Ambiente"]
+faixa_hub          = "10.10.0.0/16"
+faixa_spoke        = "10.11.0.0/16"

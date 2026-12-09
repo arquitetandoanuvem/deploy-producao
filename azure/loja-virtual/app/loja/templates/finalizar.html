@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Finalizar compra · Arquitetando Utilidades{% endblock %}
+{% block conteudo %}
+<h1>Finalizar compra</h1>
+<table class="tabela">
+  <tr><th>Produto</th><th>Quantidade</th><th>Total</th></tr>
+  {% for p, quantidade, total in linhas %}
+  <tr><td>{{ p.nome }}</td><td>{{ quantidade }}</td><td>{{ total | moeda }}</td></tr>
+  {% endfor %}
+</table>
+<p>Subtotal: {{ subtotal | moeda }}</p>
+<p>Frete para {{ cliente.cidade }} ({{ cliente.estado }}): {% if frete == 0 %}grátis{% else %}{{ frete | moeda }}{% endif %}</p>
+<p class="total">Total: {{ total | moeda }}</p>
+<form action="/finalizar" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button type="submit" class="botao">Confirmar pedido (pagamento simulado)</button>
+</form>
+{% endblock %}

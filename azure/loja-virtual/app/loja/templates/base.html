@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Arquitetando Utilidades{% endblock %}</title>
+  <link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+  <div class="faixa-aviso">Loja fictícia de demonstração · nenhuma compra é cobrada</div>
+  <header class="topo">
+    <a class="marca" href="/">Arquitetando <strong>Utilidades</strong></a>
+    <form class="busca" action="/busca" method="get">
+      <input type="search" name="q" placeholder="Buscar panelas, frigideiras..." value="{{ termo or '' }}" aria-label="Buscar">
+      <button type="submit">Buscar</button>
+    </form>
+    <nav class="acoes">
+      {% if cliente %}
+        <a href="/conta">Olá, {{ cliente.nome.split(' ')[0] }}</a>
+        <form action="/sair" method="post" class="em-linha">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button type="submit" class="link">Sair</button>
+        </form>
+      {% else %}
+        <a href="/entrar">Entrar</a>
+      {% endif %}
+      <a class="carrinho" href="/carrinho">Carrinho ({{ itens_no_carrinho }})</a>
+    </nav>
+  </header>
+  <nav class="categorias">
+    {% for c in categorias %}<a href="/categoria/{{ c.slug }}">{{ c.nome }}</a>{% endfor %}
+  </nav>
+  <main>
+    {% block conteudo %}{% endblock %}
+  </main>
+  <footer class="rodape">
+    <div>
+      <strong>Arquitetando Utilidades</strong>
+      <p>Loja fictícia criada para demonstrar uma landing zone na nuvem. Marca, produtos, preços e ilustrações são inventados.</p>
+    </div>
+    <div>
+      <strong>Atendimento</strong>
+      <p>Frete grátis acima de R$ 299,00 · Pagamento simulado · Até 10x sem juros</p>
+    </div>
+    <div class="instancia">
+      <strong>Atendido por</strong>
+      <p>Contêiner <code>{{ instancia.nome }}</code><br>ID <code>{{ instancia.id }}</code><br>Nó <code>{{ instancia.no }}</code></p>
+    </div>
+  </footer>
+</body>
+</html>

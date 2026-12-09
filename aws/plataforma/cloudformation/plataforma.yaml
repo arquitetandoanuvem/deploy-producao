@@ -1,0 +1,500 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Landing zone de plataforma da demonstracao Arquitetando a Nuvem
+
+Parameters:
+  Prefixo:
+    Type: String
+    Default: arquitetandoanuvem
+    AllowedPattern: "^[a-z0-9]{2,20}$"
+    ConstraintDescription: Use de 2 a 20 caracteres, so letras minusculas e numeros.
+  RegiaoAbreviada:
+    Type: String
+    Default: sae1
+    AllowedPattern: "^[a-z0-9]{2,5}$"
+    ConstraintDescription: Use de 2 a 5 letras minusculas ou numeros na abreviacao da regiao.
+  RegioesPermitidas:
+    Type: CommaDelimitedList
+    Default: sa-east-1
+  Zona:
+    Type: AWS::EC2::AvailabilityZone::Name
+    Default: sa-east-1a
+  CentroCusto:
+    Type: String
+    Default: ti-plataforma
+    AllowedPattern: ".*\\S.*"
+    ConstraintDescription: A tag CentroCusto nao pode ficar vazia.
+  Ambiente:
+    Type: String
+    Default: demo
+    AllowedPattern: ".*\\S.*"
+    ConstraintDescription: A tag Ambiente nao pode ficar vazia.
+  FaixaHub:
+    Type: String
+    Default: 10.10.0.0/16
+    AllowedPattern: "^(\\d{1,3}\\.){3}\\d{1,3}/16$"
+    ConstraintDescription: A faixa do hub precisa ser um bloco /16, como 10.10.0.0/16.
+  FaixaSpoke:
+    Type: String
+    Default: 10.11.0.0/16
+    AllowedPattern: "^(\\d{1,3}\\.){3}\\d{1,3}/16$"
+    ConstraintDescription: A faixa do spoke precisa ser um bloco /16, como 10.11.0.0/16.
+
+Rules:
+  RegiaoPermitida:
+    Assertions:
+      - Assert: !Contains [!Ref RegioesPermitidas, !Ref "AWS::Region"]
+        AssertDescription: Os recursos somente podem ser criados em regioes permitidas.
+  FaixasSemSobreposicao:
+    Assertions:
+      - Assert: !Not [!Equals [!Ref FaixaHub, !Ref FaixaSpoke]]
+        AssertDescription: As faixas do hub e do spoke nao podem se sobrepor.
+
+Resources:
+  AreaGerenciamento:
+    Type: AWS::ResourceGroups::Group
+    Properties:
+      Name: !Sub rg-${Prefixo}-gerenciamento-${RegiaoAbreviada}
+      Description: Alertas orcamentos e automacao da plataforma
+      ResourceQuery:
+        Type: TAG_FILTERS_1_0
+        Query:
+          ResourceTypeFilters: [AWS::AllSupported]
+          TagFilters:
+            - { Key: LandingZone, Values: [plataforma] }
+            - { Key: Area, Values: [gerenciamento] }
+      Tags:
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: gerenciamento }
+        - { Key: Finalidade, Value: "Alertas orcamentos e automacao da plataforma" }
+
+  AreaSeguranca:
+    Type: AWS::ResourceGroups::Group
+    Properties:
+      Name: !Sub rg-${Prefixo}-seguranca-${RegiaoAbreviada}
+      Description: Arquivo de logs e auditoria
+      ResourceQuery:
+        Type: TAG_FILTERS_1_0
+        Query:
+          ResourceTypeFilters: [AWS::AllSupported]
+          TagFilters:
+            - { Key: LandingZone, Values: [plataforma] }
+            - { Key: Area, Values: [seguranca] }
+      Tags:
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: seguranca }
+        - { Key: Finalidade, Value: "Arquivo de logs e auditoria" }
+
+  AreaIdentidade:
+    Type: AWS::ResourceGroups::Group
+    Properties:
+      Name: !Sub rg-${Prefixo}-identidade-${RegiaoAbreviada}
+      Description: Ferramentas de gerenciamento de identidades
+      ResourceQuery:
+        Type: TAG_FILTERS_1_0
+        Query:
+          ResourceTypeFilters: [AWS::AllSupported]
+          TagFilters:
+            - { Key: LandingZone, Values: [plataforma] }
+            - { Key: Area, Values: [identidade] }
+      Tags:
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: identidade }
+        - { Key: Finalidade, Value: "Ferramentas de gerenciamento de identidades" }
+
+  AreaConectividade:
+    Type: AWS::ResourceGroups::Group
+    Properties:
+      Name: !Sub rg-${Prefixo}-conectividade-${RegiaoAbreviada}
+      Description: Rede hub DNS e conectividade hibrida
+      ResourceQuery:
+        Type: TAG_FILTERS_1_0
+        Query:
+          ResourceTypeFilters: [AWS::AllSupported]
+          TagFilters:
+            - { Key: LandingZone, Values: [plataforma] }
+            - { Key: Area, Values: [conectividade] }
+      Tags:
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+        - { Key: Finalidade, Value: "Rede hub DNS e conectividade hibrida" }
+
+  GuardaCorpoRegioes:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub ${Prefixo}-regioes-permitidas
+      Description: Nega acoes fora das regioes permitidas, exceto servicos globais.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: NegaForaDasRegioesPermitidas
+            Effect: Deny
+            NotAction:
+              - a4b:*
+              - acm:*
+              - aws-marketplace-management:*
+              - aws-marketplace:*
+              - aws-portal:*
+              - budgets:*
+              - ce:*
+              - chime:*
+              - cloudfront:*
+              - config:*
+              - cur:*
+              - directconnect:*
+              - ec2:DescribeRegions
+              - ec2:DescribeTransitGateways
+              - ec2:DescribeVpnGateways
+              - fms:*
+              - globalaccelerator:*
+              - health:*
+              - iam:*
+              - importexport:*
+              - kms:*
+              - mobileanalytics:*
+              - networkmanager:*
+              - organizations:*
+              - pricing:*
+              - route53:*
+              - route53domains:*
+              - route53-recovery-cluster:*
+              - route53-recovery-control-config:*
+              - route53-recovery-readiness:*
+              - s3:GetAccountPublic*
+              - s3:ListAllMyBuckets
+              - s3:ListMultiRegionAccessPoints
+              - s3:PutAccountPublic*
+              - shield:*
+              - sts:*
+              - support:*
+              - trustedadvisor:*
+              - waf-regional:*
+              - waf:*
+              - wafv2:*
+              - wellarchitected:*
+            Resource: "*"
+            Condition:
+              StringNotEquals:
+                aws:RequestedRegion: !Ref RegioesPermitidas
+
+  GuardaCorpoTags:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub ${Prefixo}-tags-obrigatorias
+      Description: Nega a criacao de VPCs, sub-redes, security groups e resource groups sem as tags obrigatorias.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ExigeTagLandingZoneAoCriarVpc
+            Effect: Deny
+            Action: ec2:CreateVpc
+            Resource: arn:aws:ec2:*:*:vpc/*
+            Condition: { "Null": { "aws:RequestTag/LandingZone": "true" } }
+          - Sid: ExigeTagLandingZoneAoCriarSubRede
+            Effect: Deny
+            Action: ec2:CreateSubnet
+            Resource: arn:aws:ec2:*:*:subnet/*
+            Condition: { "Null": { "aws:RequestTag/LandingZone": "true" } }
+          - Sid: ExigeTagLandingZoneAoCriarSecurityGroup
+            Effect: Deny
+            Action: ec2:CreateSecurityGroup
+            Resource: arn:aws:ec2:*:*:security-group/*
+            Condition: { "Null": { "aws:RequestTag/LandingZone": "true" } }
+          - Sid: ExigeTagLandingZoneAoCriarResourceGroup
+            Effect: Deny
+            Action: resource-groups:CreateGroup
+            Resource: arn:aws:resource-groups:*:*:group/*
+            Condition: { "Null": { "aws:RequestTag/LandingZone": "true" } }
+          - Sid: ExigeTagCentroCustoAoCriarVpc
+            Effect: Deny
+            Action: ec2:CreateVpc
+            Resource: arn:aws:ec2:*:*:vpc/*
+            Condition: { "Null": { "aws:RequestTag/CentroCusto": "true" } }
+          - Sid: ExigeTagCentroCustoAoCriarSubRede
+            Effect: Deny
+            Action: ec2:CreateSubnet
+            Resource: arn:aws:ec2:*:*:subnet/*
+            Condition: { "Null": { "aws:RequestTag/CentroCusto": "true" } }
+          - Sid: ExigeTagCentroCustoAoCriarSecurityGroup
+            Effect: Deny
+            Action: ec2:CreateSecurityGroup
+            Resource: arn:aws:ec2:*:*:security-group/*
+            Condition: { "Null": { "aws:RequestTag/CentroCusto": "true" } }
+          - Sid: ExigeTagCentroCustoAoCriarResourceGroup
+            Effect: Deny
+            Action: resource-groups:CreateGroup
+            Resource: arn:aws:resource-groups:*:*:group/*
+            Condition: { "Null": { "aws:RequestTag/CentroCusto": "true" } }
+          - Sid: ExigeTagAmbienteAoCriarVpc
+            Effect: Deny
+            Action: ec2:CreateVpc
+            Resource: arn:aws:ec2:*:*:vpc/*
+            Condition: { "Null": { "aws:RequestTag/Ambiente": "true" } }
+          - Sid: ExigeTagAmbienteAoCriarSubRede
+            Effect: Deny
+            Action: ec2:CreateSubnet
+            Resource: arn:aws:ec2:*:*:subnet/*
+            Condition: { "Null": { "aws:RequestTag/Ambiente": "true" } }
+          - Sid: ExigeTagAmbienteAoCriarSecurityGroup
+            Effect: Deny
+            Action: ec2:CreateSecurityGroup
+            Resource: arn:aws:ec2:*:*:security-group/*
+            Condition: { "Null": { "aws:RequestTag/Ambiente": "true" } }
+          - Sid: ExigeTagAmbienteAoCriarResourceGroup
+            Effect: Deny
+            Action: resource-groups:CreateGroup
+            Resource: arn:aws:resource-groups:*:*:group/*
+            Condition: { "Null": { "aws:RequestTag/Ambiente": "true" } }
+
+  VpcHub:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref FaixaHub
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - { Key: Name, Value: !Sub "vpc-${Prefixo}-hub-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  VpcSpoke:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref FaixaSpoke
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - { Key: Name, Value: !Sub "vpc-${Prefixo}-spoke-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  SubRedeHubFirewall:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VpcHub
+      AvailabilityZone: !Ref Zona
+      CidrBlock: !Select [0, !Cidr [!Ref FaixaHub, 4, 6]]
+      Tags:
+        - { Key: Name, Value: !Sub "snet-${Prefixo}-firewall-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  SubRedeHubTransit:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VpcHub
+      AvailabilityZone: !Ref Zona
+      CidrBlock: !Select [2, !Cidr [!Ref FaixaHub, 8, 5]]
+      Tags:
+        - { Key: Name, Value: !Sub "snet-${Prefixo}-transit-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  SubRedeHubCompartilhada:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VpcHub
+      AvailabilityZone: !Ref Zona
+      CidrBlock: !Select [1, !Cidr [!Ref FaixaHub, 2, 8]]
+      Tags:
+        - { Key: Name, Value: !Sub "snet-${Prefixo}-compartilhada-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  SubRedeSpokeApp:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VpcSpoke
+      AvailabilityZone: !Ref Zona
+      CidrBlock: !Select [1, !Cidr [!Ref FaixaSpoke, 3, 8]]
+      Tags:
+        - { Key: Name, Value: !Sub "snet-${Prefixo}-app-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  SubRedeSpokeDados:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VpcSpoke
+      AvailabilityZone: !Ref Zona
+      CidrBlock: !Select [2, !Cidr [!Ref FaixaSpoke, 3, 8]]
+      Tags:
+        - { Key: Name, Value: !Sub "snet-${Prefixo}-dados-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  SecurityGroupCompartilhada:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub secgrp-${Prefixo}-compartilhada-${RegiaoAbreviada}
+      GroupDescription: "Servicos compartilhados do hub: entrada so das redes internas"
+      VpcId: !Ref VpcHub
+      SecurityGroupIngress:
+        - { IpProtocol: "-1", CidrIp: !Ref FaixaHub, Description: Entrada a partir da rede interna }
+        - { IpProtocol: "-1", CidrIp: !Ref FaixaSpoke, Description: Entrada a partir da rede interna }
+      Tags:
+        - { Key: Name, Value: !Sub "secgrp-${Prefixo}-compartilhada-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  SecurityGroupApp:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub secgrp-${Prefixo}-app-${RegiaoAbreviada}
+      GroupDescription: "Camada app do spoke: entrada so das redes internas"
+      VpcId: !Ref VpcSpoke
+      SecurityGroupIngress:
+        - { IpProtocol: "-1", CidrIp: !Ref FaixaHub, Description: Entrada a partir da rede interna }
+        - { IpProtocol: "-1", CidrIp: !Ref FaixaSpoke, Description: Entrada a partir da rede interna }
+      Tags:
+        - { Key: Name, Value: !Sub "secgrp-${Prefixo}-app-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  SecurityGroupDados:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub secgrp-${Prefixo}-dados-${RegiaoAbreviada}
+      GroupDescription: "Camada dados do spoke: entrada so das redes internas"
+      VpcId: !Ref VpcSpoke
+      SecurityGroupIngress:
+        - { IpProtocol: "-1", CidrIp: !Ref FaixaHub, Description: Entrada a partir da rede interna }
+        - { IpProtocol: "-1", CidrIp: !Ref FaixaSpoke, Description: Entrada a partir da rede interna }
+      Tags:
+        - { Key: Name, Value: !Sub "secgrp-${Prefixo}-dados-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  PeeringHubSpoke:
+    Type: AWS::EC2::VPCPeeringConnection
+    Properties:
+      VpcId: !Ref VpcHub
+      PeerVpcId: !Ref VpcSpoke
+      Tags:
+        - { Key: Name, Value: !Sub "pcx-${Prefixo}-hub-spoke-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  TabelaRotasHub:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VpcHub
+      Tags:
+        - { Key: Name, Value: !Sub "rt-${Prefixo}-hub-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  TabelaRotasSpoke:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VpcSpoke
+      Tags:
+        - { Key: Name, Value: !Sub "rt-${Prefixo}-spoke-${RegiaoAbreviada}" }
+        - { Key: LandingZone, Value: plataforma }
+        - { Key: CentroCusto, Value: !Ref CentroCusto }
+        - { Key: Ambiente, Value: !Ref Ambiente }
+        - { Key: GerenciadoPor, Value: cloudformation }
+        - { Key: Area, Value: conectividade }
+
+  RotaHubParaSpoke:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref TabelaRotasHub
+      DestinationCidrBlock: !Ref FaixaSpoke
+      VpcPeeringConnectionId: !Ref PeeringHubSpoke
+
+  RotaSpokeParaHub:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref TabelaRotasSpoke
+      DestinationCidrBlock: !Ref FaixaHub
+      VpcPeeringConnectionId: !Ref PeeringHubSpoke
+
+  AssociacaoHubFirewall:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref SubRedeHubFirewall
+      RouteTableId: !Ref TabelaRotasHub
+
+  AssociacaoHubTransit:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref SubRedeHubTransit
+      RouteTableId: !Ref TabelaRotasHub
+
+  AssociacaoHubCompartilhada:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref SubRedeHubCompartilhada
+      RouteTableId: !Ref TabelaRotasHub
+
+  AssociacaoSpokeApp:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref SubRedeSpokeApp
+      RouteTableId: !Ref TabelaRotasSpoke
+
+  AssociacaoSpokeDados:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref SubRedeSpokeDados
+      RouteTableId: !Ref TabelaRotasSpoke
+
+Outputs:
+  GuardaCorpoRegioesArn:
+    Description: Policy de guarda-corpo de regioes, para anexar aos grupos das equipes.
+    Value: !Ref GuardaCorpoRegioes
+  GuardaCorpoTagsArn:
+    Description: Policy de guarda-corpo de tags, para anexar aos grupos das equipes.
+    Value: !Ref GuardaCorpoTags
+  VpcHub:
+    Value: !Ref VpcHub
+  VpcSpoke:
+    Value: !Ref VpcSpoke

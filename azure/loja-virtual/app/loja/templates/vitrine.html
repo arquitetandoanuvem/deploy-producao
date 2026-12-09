@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="destaque-principal">
+  <div>
+    <h1>Utilidades de alumínio para a cozinha de todo dia</h1>
+    <p>Panelas, caldeirões, frigideiras e pipoqueiras com frete grátis acima de R$ 299,00.</p>
+    <a class="botao" href="/categoria/conjuntos">Ver conjuntos</a>
+  </div>
+</section>
+<h2>Destaques</h2>
+<div class="grade">
+  {% for p in destaques %}{% include "_cartao.html" %}{% endfor %}
+</div>
+<h2>Promoções</h2>
+<div class="grade">
+  {% for p in promocoes %}{% include "_cartao.html" %}{% endfor %}
+</div>
+{% endblock %}

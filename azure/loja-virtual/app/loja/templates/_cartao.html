@@ -1,0 +1,12 @@
+<article class="cartao">
+  <a href="/produto/{{ p.id }}">
+    <img src="/ilustracao/{{ p.id }}.svg" alt="Ilustração de {{ p.nome }}" width="240" height="180" loading="lazy">
+    <h3>{{ p.nome }}</h3>
+  </a>
+  {% if p.preco_promocional %}
+    <p class="preco"><s>{{ p.preco | moeda }}</s> {{ p.preco_promocional | moeda }}</p>
+  {% else %}
+    <p class="preco">{{ p.preco | moeda }}</p>
+  {% endif %}
+  <p class="parcela">ou 10x de {{ (p.preco_final / 10) | moeda }} sem juros</p>
+</article>

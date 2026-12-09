@@ -1,0 +1,113 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: aws-alb
+spec:
+  controllerName: gateway.k8s.aws/alb
+---
+apiVersion: gateway.k8s.aws/v1beta1
+kind: LoadBalancerConfiguration
+metadata:
+  name: loja-alb
+  namespace: loja-gateway
+spec:
+  scheme: internet-facing
+  ipAddressType: ipv4
+  sourceRanges:
+    - __FONTE_LIBERADA__
+  listenerConfigurations:
+    - protocolPort: HTTPS:443
+      defaultCertificate: __CERTIFICADO_ACM__
+      sslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+  loadBalancerAttributes:
+    - key: routing.http.drop_invalid_header_fields.enabled
+      value: "true"
+  tags:
+    LandingZone: loja-virtual
+    CentroCusto: loja-virtual
+    Ambiente: demo
+    GerenciadoPor: aws-load-balancer-controller
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: loja
+  namespace: loja-gateway
+spec:
+  gatewayClassName: aws-alb
+  infrastructure:
+    parametersRef:
+      group: gateway.k8s.aws
+      kind: LoadBalancerConfiguration
+      name: loja-alb
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: loja
+    - name: https
+      port: 443
+      protocol: HTTPS
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: loja
+---
+apiVersion: gateway.k8s.aws/v1beta1
+kind: TargetGroupConfiguration
+metadata:
+  name: loja
+  namespace: loja
+spec:
+  targetReference:
+    name: loja
+  defaultConfiguration:
+    targetType: ip
+    healthCheckConfig:
+      healthCheckPath: /saude
+      healthCheckInterval: 15
+      healthyThresholdCount: 2
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: loja-redireciona-para-https
+  namespace: loja
+spec:
+  parentRefs:
+    - name: loja
+      namespace: loja-gateway
+      sectionName: http
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            port: 443
+            statusCode: 301
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: loja
+  namespace: loja
+spec:
+  parentRefs:
+    - name: loja
+      namespace: loja-gateway
+      sectionName: https
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: loja
+          port: 8000

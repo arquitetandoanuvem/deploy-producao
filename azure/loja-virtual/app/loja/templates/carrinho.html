@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Carrinho · Arquitetando Utilidades{% endblock %}
+{% block conteudo %}
+<h1>Carrinho</h1>
+{% if linhas %}
+<table class="tabela">
+  <tr><th>Produto</th><th>Quantidade</th><th>Preço</th><th>Total</th></tr>
+  {% for p, quantidade, total in linhas %}
+  <tr>
+    <td><a href="/produto/{{ p.id }}">{{ p.nome }}</a></td>
+    <td>
+      <form action="/carrinho/atualizar" method="post" class="em-linha">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="produto_id" value="{{ p.id }}">
+        <input type="number" name="quantidade" value="{{ quantidade }}" min="0" max="20" aria-label="Quantidade">
+        <button type="submit" class="link">atualizar</button>
+      </form>
+    </td>
+    <td>{{ p.preco_final | moeda }}</td>
+    <td>{{ total | moeda }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<p class="total">Subtotal: {{ subtotal | moeda }}</p>
+<p class="subtitulo">Frete grátis acima de {{ frete_gratis | moeda }}; o valor final aparece ao finalizar.</p>
+<a class="botao" href="/finalizar">Finalizar compra</a>
+{% else %}
+<p>Seu carrinho está vazio. <a href="/">Ver produtos</a></p>
+{% endif %}
+{% endblock %}

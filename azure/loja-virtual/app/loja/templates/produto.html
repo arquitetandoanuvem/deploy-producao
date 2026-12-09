@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}{{ produto.nome }} · Arquitetando Utilidades{% endblock %}
+{% block conteudo %}
+<p class="trilha"><a href="/">Início</a> › <a href="/categoria/{{ produto.categoria.slug }}">{{ produto.categoria.nome }}</a></p>
+<section class="produto">
+  <img src="/ilustracao/{{ produto.id }}.svg" alt="Ilustração de {{ produto.nome }}" width="480" height="360">
+  <div>
+    <h1>{{ produto.nome }}</h1>
+    {% if produto.preco_promocional %}
+      <p class="preco grande"><s>{{ produto.preco | moeda }}</s> {{ produto.preco_promocional | moeda }}</p>
+    {% else %}
+      <p class="preco grande">{{ produto.preco | moeda }}</p>
+    {% endif %}
+    <p class="parcela">ou 10x de {{ (produto.preco_final / 10) | moeda }} sem juros</p>
+    <p>{{ produto.descricao }}</p>
+    <table class="ficha">
+      <tr><th>Capacidade</th><td>{{ produto.capacidade }}</td></tr>
+      <tr><th>Medidas</th><td>{{ produto.medidas }}</td></tr>
+      <tr><th>Peso</th><td>{{ produto.peso }}</td></tr>
+      <tr><th>Acabamento</th><td>{{ produto.acabamento }}</td></tr>
+      <tr><th>Estoque</th><td>{{ produto.estoque }} unidades</td></tr>
+    </table>
+    <form action="/carrinho/adicionar" method="post" class="comprar">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="produto_id" value="{{ produto.id }}">
+      <label>Quantidade <input type="number" name="quantidade" value="1" min="1" max="20"></label>
+      <button type="submit" class="botao">Adicionar ao carrinho</button>
+    </form>
+  </div>
+</section>
+{% endblock %}
